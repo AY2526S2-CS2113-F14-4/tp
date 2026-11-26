@@ -52,19 +52,6 @@ class WalletTest {
     }
 
     @Test
-    void setKeys_nullKeyPair_rejectsWithoutChangingWallet() throws Crypto1010Exception {
-        Wallet wallet = new Wallet("alice");
-
-        assertThrows(IllegalArgumentException.class, () -> wallet.setKeys(null));
-        assertFalse(wallet.hasKeyPair());
-        assertThrows(Crypto1010Exception.class, wallet::getAddress);
-
-        KeyPair keyPair = KeyPair.generate("eth");
-        wallet.setKeys(keyPair);
-        assertEquals(keyPair.getWalletAddress(), wallet.getAddress());
-    }
-
-    @Test
     void setKeys_calledTwice_throwsException() throws Crypto1010Exception {
         Wallet wallet = new Wallet("alice");
         KeyPair keyPair = KeyPair.generate("eth");

@@ -1,9 +1,9 @@
 # Crypto1010 Developer Guide
 
 ## Acknowledgements
-- [Java Platform, Standard Edition 17 API documentation](https://docs.oracle.com/en/java/javase/17/docs/api/)
-- [JUnit 5 User Guide](https://junit.org/junit5/docs/current/user-guide/) (unit testing and assertions)
-- [Gradle User Manual](https://docs.gradle.org/current/userguide/userguide.html) (build and task orchestration)
+- Java Platform, Standard Edition 17 API documentation: https://docs.oracle.com/en/java/javase/17/docs/api/
+- JUnit 5 User Guide (for unit testing approach and assertions): https://junit.org/junit5/docs/current/user-guide/
+- Gradle User Manual (build and task orchestration): https://docs.gradle.org/current/userguide/userguide.html
 - Password hashing: Java Cryptography Architecture (`PBKDF2WithHmacSHA256`) from the Java standard library.
 - Address hashing: Bouncy Castle digest implementations (`KeccakDigest`, `RIPEMD160Digest`).
 
@@ -351,18 +351,6 @@ Two layers of error handling are used:
 - Tutorial content is hardcoded, requiring code changes for updates.
 - Blocking input loop limits extensibility for asynchronous interaction models.
 
-### `list` command implementation
-Run `list` to inspect the current account's wallets. `ListCommand` reads
-`WalletManager.getWallets()` and renders wallet name, currency, and address
-through `CliVisuals`. An empty collection prints `No wallets found.`; a wallet
-without generated keys displays its address error in the corresponding row.
-Null wallets and blank names are rejected as corrupted data.
-
-Design considerations:
-- Listing is read-only and does not generate keys or modify wallet balances.
-- Showing wallets without keys lets users discover which wallets need `keygen`.
-- The manager supplies account-scoped wallets, so the command does not scan other accounts.
-
 ### `help` command implementation
 HelpCommand uses prefix-based argument parsing:
 - optional c/COMMAND
@@ -467,12 +455,6 @@ Key design points shown in the diagrams:
 
 ![SendCommand activity diagram](diagrams/SendCommandActivity.png)
 
-#### Send design considerations
-Parsing, validation, transfer recording, and rendering are separate operations.
-The shared recording service keeps balance checks and blockchain/history updates
-consistent across callers. Manual fees take precedence over speed presets so
-one transfer has one effective fee.
-
 ### Centralized transfer recording
 - `TransactionRecordingService` is the single write path for successful transfers.
 - It verifies the sender wallet exists and has sufficient balance for `amount + fee`.
@@ -493,20 +475,10 @@ one transfer has one effective fee.
 - Cross-account chain entries use an `external:` prefix, and `Blockchain.validate()` treats those synthetic accounts as exempt so recipient chains can accept inbound credit without requiring a local sender balance.
 - The cross-account transfer flow, its validation, and its test coverage were improved by jainamashah to ensure correct behavior for new and existing recipient wallets, and to provide clear error messages for all edge cases.
 
-#### Cross-account design considerations
-Account names and currency tags identify the destination without requiring a
-network service. Mirrored entries let each local chain retain its own transfer
-record. This is a local simulator; mirrored file writes do not provide a
-network consensus protocol.
-
 ### `history` command implementation
 - `HistoryCommand` reads the persisted wallet send history from `Wallet`.
 - It validates `w/WALLET_NAME`, resolves the wallet case-insensitively through `WalletManager`, and prints numbered entries.
 - The command is intentionally wallet-local: it shows recorded outgoing send history, not a reconstructed blockchain-wide ledger view.
-
-Design consideration: wallet-local history preserves the recorded outgoing
-send details without inferring ownership from every blockchain transaction.
-It should not be presented as a complete incoming/outgoing account statement.
 
 ### `viewchain` command implementation
 - `ViewChainCommand` is a read-only blockchain overview command.
@@ -515,9 +487,6 @@ It should not be presented as a complete incoming/outgoing account statement.
   - total transactions by summing each block's transaction count
 - It prints a compact per-block view containing index, transaction count, timestamp, and a shortened hash preview.
 - This gives expert users a fast chain summary before drilling into individual blocks with `viewblock`.
-
-Design consideration: the compact overview omits full transaction payloads to
-keep large chains readable; `viewblock` supplies the detailed inspection path.
 
 ### Persistence implementation
 #### Structural view (class diagram)
@@ -573,17 +542,6 @@ Crypto1010 provides a compact, practical environment to understand wallet transf
 - Validation shall be deterministic for the same stored blockchain input.
 - The codebase shall remain modular enough to support adding new commands with minimal cross-component changes.
 - The project shall support automated unit testing via JUnit 5 and Gradle.
-
-### Resource and maintenance constraints
-- Command input is limited to 512 characters by `Parser`.
-- Loading rejects credential files over 256 KiB, blockchain files over 2 MiB,
-  and wallet files over 1 MiB. Additional record-count limits apply, including
-  10,000 blocks and 1,000 wallets. These are input guards, not throughput guarantees.
-- Chain validation scans stored blocks and transactions; runtime grows with
-  chain size. No latency benchmark or concurrent multi-process write guarantee
-  is claimed for this local CLI simulator.
-- New commands should reuse shared parsing, transaction, and rendering helpers
-  and include JUnit regression coverage. `gradlew check` runs tests and Checkstyle.
 
 ## Glossary
 - Blockchain: Ordered chain of blocks linked by previous hashes.
