@@ -76,6 +76,9 @@ public class Wallet {
         if (this.keyPair != null) {
             throw new Crypto1010Exception("Error: wallet already has a key pair.");
         }
+        if (keys == null) {
+            throw new IllegalArgumentException(INVALID_KEYS_ERROR);
+        }
         String generatedAddress = keys.getWalletAddress();
         if (generatedAddress == null || generatedAddress.isBlank()) {
             throw new IllegalArgumentException(INVALID_KEYS_ERROR);
